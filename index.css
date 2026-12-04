@@ -1115,22 +1115,18 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--gris-texto); /* Color del texto */
 }
 
-/* Los días van en una sola fila, uno al lado del otro. Si no caben,
-   la fila se desplaza lateralmente en vez de bajar a otra línea. */
+/* Los días van en una rejilla de 4 columnas: 4 arriba y los siguientes
+   debajo, sin desplazamiento lateral. */
 /* Estilo de la fila de tarjetas de días */
 .rejilla-dias {
-  display: flex; /* Contenedor flexible: elementos en fila */
-  flex-wrap: nowrap; /* Si los elementos bajan a otra fila */
+  display: grid; /* Contenedor en rejilla */
+  grid-template-columns: repeat(4, minmax(0, 1fr)); /* 4 columnas iguales */
   gap: 12px; /* Espacio entre elementos */
-  overflow-x: auto; /* Añade scroll lateral si hace falta */
-  padding-bottom: 8px; /* Relleno inferior */
-  scrollbar-width: thin; /* Grosor de la barra de desplazamiento */
 }
 
 /* Estilo de día botón */
 :is(#camino, #camino-lec) .dia-boton {
-  flex: 0 0 150px; /* Cómo crece o se reparte el espacio */
-  min-width: 150px; /* Ancho mínimo */
+  min-width: 0; /* Permite que la tarjeta se ajuste a su columna */
   position: relative; /* Colocado respecto a su sitio original */
   display: flex; /* Contenedor flexible: elementos en fila */
   flex-direction: column; /* Dirección en que se colocan los elementos */
@@ -1734,8 +1730,11 @@ footer p {
 @supports (animation-timeline: view()) {
   /* Si el usuario permite animaciones */
   @media (prefers-reduced-motion: no-preference) {
-    /* Estilo de contenido principal section */
-    .contenido-principal > section {
+    /* Estilo de contenido principal section.
+       La sección a la que se acaba de saltar (:target) o que contiene el
+       destino del enlace no se anima: así aterriza exacta bajo las barras
+       y no se desplaza unos píxeles después. */
+    .contenido-principal > section:not(:target):not(:has(:target)) {
       animation: revelar-seccion linear both; /* Animación que se aplica al elemento */
       animation-timeline: view(); /* La animación avanza con el scroll, no con el reloj */
       animation-range: entry 5% entry 95%; /* Qué parte del recorrido del scroll usa la animación */
@@ -1880,8 +1879,8 @@ footer p {
    ========================================================== */
 /* Estilo de contenido principal section */
 .contenido-principal > section {
-  min-height: calc(100vh - 124px); /* Alto mínimo */
-  min-height: calc(100svh - 124px); /* Alto mínimo */
+  min-height: calc(100vh - var(--alto-barras)); /* Alto mínimo */
+  min-height: calc(100svh - var(--alto-barras)); /* Alto mínimo */
 }
 
 /* Contenido corto: se centra verticalmente dentro de su pantalla.
@@ -1981,9 +1980,9 @@ footer p {
   /* Cada sección sigue ocupando una pantalla completa */
   /* Estilo de contenido principal section */
   .contenido-principal > section {
-    min-height: calc(100vh - 92px); /* Alto mínimo */
-    min-height: calc(100svh - 92px); /* Alto mínimo */
-    scroll-margin-top: 92px; /* Margen extra al llegar a un ancla */
+    min-height: calc(100vh - var(--alto-barras)); /* Alto mínimo */
+    min-height: calc(100svh - var(--alto-barras)); /* Alto mínimo */
+    scroll-margin-top: 0; /* Solo cuenta scroll-padding-top */
   }
 
   /* Estilo de sección */
@@ -2109,16 +2108,16 @@ footer p {
     font-size: 0.7rem; /* Tamaño de la letra */
   }
 
-  /* Días del camino: tarjetas más estrechas en el celular */
+  /* Días del camino: 2 columnas en el celular */
   /* Estilo de la fila de tarjetas de días */
   .rejilla-dias {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 columnas iguales */
     gap: 8px; /* Espacio entre elementos */
   }
 
   /* Estilo de día botón */
   :is(#camino, #camino-lec) .dia-boton {
-    flex-basis: 132px; /* Ancho inicial antes de repartir espacio */
-    min-width: 132px; /* Ancho mínimo */
+    min-width: 0; /* Permite que la tarjeta se ajuste a su columna */
     min-height: 0; /* Alto mínimo */
     gap: 5px; /* Espacio entre elementos */
     padding: 12px 10px; /* Espacio interior (relleno) */
@@ -2546,13 +2545,19 @@ footer p {
   --radio-medio: 18px; /* Esquinas medianamente redondeadas */
   --sombra-tarjeta: 0 2px 6px rgba(0, 0, 0, 0.04), 0 18px 40px -24px rgba(0, 0, 0, 0.28); /* Sombra de tarjeta guardada */
   --sombra-flotante: 0 8px 22px rgba(0, 0, 0, 0.10), 0 30px 60px -30px rgba(0, 0, 0, 0.35); /* Sombra al elevar una tarjeta */
+  /* Alto real de las dos barras fijas (barra superior + capítulos).
+     Se usa para reservar el hueco del ancla y para calcular el alto de
+     cada sección, así el contenido queda centrado justo bajo las barras. */
+  --alto-barras: 95px;
 }
 
 /* ---------- Base ---------- */
 /* Ajustes generales de la página */
 html {
   scroll-behavior: smooth; /* Desplazamiento suave al ir a un ancla */
-  scroll-padding-top: 124px; /* Espacio superior reservado para la barra fija */
+  scroll-padding-top: var(--alto-barras); /* Hueco exacto de las barras fijas */
+  -webkit-text-size-adjust: 100%; /* Evita que el móvil agrande el texto por su cuenta */
+  text-size-adjust: 100%; /* Mismo ajuste para el resto de navegadores */
 }
 
 /* Estilo del cuerpo de la página */
@@ -2912,7 +2917,10 @@ body:has(#estaciones:target) .capitulo[href="#estaciones"] {
 /* Estilo de contenido principal section */
 .contenido-principal > section,
 .seccion-banner {
-  scroll-margin-top: 124px; /* Margen extra al llegar a un ancla */
+  /* El alto de la barra fija ya lo reserva scroll-padding-top en <html>.
+     Si aquí se sumara otro margen, el navegador bajaría la sección dos veces
+     y el contenido quedaría descentrado. */
+  scroll-margin-top: 0; /* Sin margen extra: solo cuenta scroll-padding-top */
   border-radius: 0; /* Esquinas redondeadas */
   border: 0; /* Borde alrededor del elemento */
   box-shadow: none; /* Sombra alrededor del elemento */
@@ -3422,18 +3430,14 @@ body:has(#estaciones:target) .capitulo[href="#estaciones"] {
 
 /* Estilo de la fila de tarjetas de días */
 .rejilla-dias {
-  display: flex; /* Contenedor flexible: elementos en fila */
-  flex-wrap: nowrap; /* Si los elementos bajan a otra fila */
+  display: grid; /* Contenedor en rejilla */
+  grid-template-columns: repeat(4, minmax(0, 1fr)); /* 4 columnas iguales */
   gap: 12px; /* Espacio entre elementos */
-  overflow-x: auto; /* Añade scroll lateral si hace falta */
-  padding-bottom: 8px; /* Relleno inferior */
-  scrollbar-width: thin; /* Grosor de la barra de desplazamiento */
 }
 
 /* Estilo de día botón */
 :is(#camino, #camino-lec) .dia-boton {
-  flex: 0 0 158px; /* Cómo crece o se reparte el espacio */
-  min-width: 158px; /* Ancho mínimo */
+  min-width: 0; /* Permite que la tarjeta se ajuste a su columna */
   min-height: 132px; /* Alto mínimo */
   padding: 18px; /* Espacio interior (relleno) */
   border: 1px solid var(--linea); /* Borde alrededor del elemento */
@@ -3626,6 +3630,10 @@ body:has(#estaciones:target) .capitulo[href="#estaciones"] {
   width: 100%; /* Ancho del elemento */
   min-width: 0; /* Ancho mínimo */
   max-width: 860px;/*ancho limitado para que la tarjeta quede centrada*/
+  /* Deja visible el botón "Volver a estaciones" que va justo encima:
+     scroll-padding-top ya reserva las barras fijas y estos píxeles extra
+     cubren el alto del botón más su separación. */
+  scroll-margin-top: 80px;
   margin-inline: auto; /* Espacio a izquierda y derecha */
   padding: clamp(20px, 4vw, 48px); /* Espacio interior (relleno) */
   border: 1px solid #ececee; /* Borde alrededor del elemento */
@@ -4607,16 +4615,46 @@ footer p {
 
 /* Pantallas de hasta 620 px: aplica estas reglas */
 @media (max-width: 620px) {
-  /* Segundo menú horizontal: en el celular las píldoras pasan a varias
-     filas centradas. Así ninguna palabra queda cortada por el borde. */
+  :root {
+    /* En el celular las píldoras son más bajas: las barras miden ~94 px */
+    --alto-barras: 94px;
+  }
+
+  /* Días del camino: 2 columnas en el celular */
+  /* Estilo de la fila de tarjetas de días */
+  .rejilla-dias {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* 2 columnas iguales */
+    gap: 8px; /* Espacio entre elementos */
+  }
+
+  /* Estilo de día botón */
+  :is(#camino, #camino-lec) .dia-boton {
+    min-height: 0; /* Alto mínimo */
+    padding: 12px 10px; /* Espacio interior (relleno) */
+  }
+
+  /* Segundo menú horizontal: se mantiene en una sola fila y se desliza
+     lateralmente. Así la barra fija conserva una altura estable y el
+     contenido de cada sección no queda tapado al tocar un enlace. */
   /* Estilo de la lista de capítulos */
   .capitulos-lista {
-    flex-wrap: wrap; /* Si los elementos bajan a otra fila */
-    justify-content: center; /* Cómo se reparten los elementos en el eje principal */
-    gap: 6px; /* Espacio entre elementos */
-    padding: 8px 12px; /* Espacio interior (relleno) */
-    overflow-x: visible; /* Desbordamiento horizontal */
-    scrollbar-width: auto; /* Grosor de la barra de desplazamiento */
+    flex-wrap: nowrap; /* Una sola fila, sin crecer en alto */
+    justify-content: flex-start; /* Las píldoras empiezan a la izquierda */
+    gap: 4px; /* Espacio entre elementos */
+    padding: 7px 12px; /* Espacio interior (relleno) */
+    overflow-x: auto; /* Deslizamiento lateral si no caben */
+    scrollbar-width: none; /* Sin barra de desplazamiento visible */
+    -webkit-overflow-scrolling: touch; /* Deslizamiento suave en iOS */
+  }
+
+  .capitulos-lista::-webkit-scrollbar {
+    display: none; /* Oculta la barra en navegadores WebKit */
+  }
+
+  /* La tarjeta de estación necesita un poco más de margen en el celular
+     para que el botón "Volver a estaciones" quede completo bajo las barras. */
+  .tarjeta-estacion:target {
+    scroll-margin-top: 86px;
   }
 
   /* Estilo de capítulo */
